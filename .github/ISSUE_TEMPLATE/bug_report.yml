@@ -1,0 +1,29 @@
+name: 不具合報告 / Bug report
+description: 再現手順と環境を共有してください。秘密情報やワールド本体は添付しないでください。
+body:
+  - type: markdown
+    attributes:
+      value: セキュリティ上の問題は SECURITY.md を確認してください。IP、トークン、プレイヤー情報をログから除いてください。
+  - type: input
+    id: versions
+    attributes:
+      label: Oreless / Paper / Java のバージョン
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 再現手順と期待した結果
+      description: 新規チャンク生成、scan、rescan のどれで起きましたか？
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の結果と関連ログ
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 関連プラグイン・ワールド設定

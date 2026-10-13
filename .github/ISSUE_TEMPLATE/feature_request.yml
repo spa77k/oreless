@@ -1,0 +1,13 @@
+name: 機能提案 / Feature request
+description: 解決したいことと想定する使い方を教えてください。
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 解決したいこと
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案する動作・代替案
