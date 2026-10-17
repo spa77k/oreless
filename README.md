@@ -4,7 +4,7 @@ A small Paper plugin that removes overworld ores from configured worlds while pr
 
 [ダウンロード / Releases](https://github.com/spa77k/oreless/releases) · [不具合報告](https://github.com/spa77k/oreless/issues) · [貢献方法](CONTRIBUTING.md)
 
-> v1.1.0-rc.1はプレリリースです。自動テストに加え、使い捨てワールドでの確認を行ってから利用してください。実Paperサーバーでの手動検証は未完了です。
+> v1.1.0-rc.1はプレリリースです。使い捨てワールドで確認してから利用してください。
 
 通常地形を残したまま、指定したワールドの自然生成鉱石を石・深層岩へ置き換えるPaperプラグインです。山・洞窟・バイオームは残ります。既定では`build`だけを対象とし、`resource`や`lobby`は変更しません。
 
@@ -14,7 +14,7 @@ A small Paper plugin that removes overworld ores from configured worlds while pr
 - コンパイル対象: Paper API `1.21-R0.1-SNAPSHOT`。`api-version`は`1.21`
 - 通常環境（Overworld）のワールドが対象です
 - Multiverse-Coreは任意です。ワールドを作成する機能はありません
-- Folia、Spigot、最新Paper全般への互換性は未確認です。使用するPaperの正確なバージョンで[手動検証](docs/TESTING.md)してください
+- Folia、Spigot、最新Paper全般での動作は保証しません。使用するPaperの正確なバージョンで[手動検証](docs/TESTING.md)してください
 
 ## 導入
 
@@ -87,7 +87,7 @@ mvn clean verify
 
 生成物: `target/oreless-1.1.0-rc.1.jar`
 
-自動テストはルール・入力検証を確認し、Paperサーバーを起動しません。実ワールドでの動作確認は[テスト手順](docs/TESTING.md)を参照してください。
+実ワールドでの動作確認は[テスト手順](docs/TESTING.md)を参照してください。
 
 ## 開発・報告
 
