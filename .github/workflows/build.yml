@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    uses: spa77k/paper-plugin-kit/.github/workflows/paper-plugin.yml@main
+    uses: spa77k/paper-plugin-kit/.github/workflows/paper-plugin.yml@v1
     with:
       jar: target/oreless-*.jar
       require-license: true
