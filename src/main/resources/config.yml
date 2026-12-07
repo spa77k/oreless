@@ -1,13 +1,4 @@
-# Only NORMAL/Overworld environments are supported.
-# World names are exact and case-sensitive. An empty list disables targeting.
-# Restart the server after changing this list.
+# 鉱石を除去するワールド（通常環境だけ）。名前は完全一致で、大文字・小文字を区別する。
+# 空のリスト [] にすると、どのワールドも対象にしない。変えたらサーバーを再起動する。
 target-worlds:
   - build
-
-# Legacy v1.0.0 migration state. Existing values are imported for build only.
-# New per-world progress is written atomically to migration-state.yml.
-# Do not reset these fields or the state file to force another scan.
-# Use /oreless rescan <world> confirm after making a backup instead.
-migration:
-  existing-build-scan-completed: false
-  existing-build-chunks-file: existing-build-chunks.txt

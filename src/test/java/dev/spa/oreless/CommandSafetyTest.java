@@ -22,9 +22,8 @@ class CommandSafetyTest {
     }
 
     @Test
-    void previewAndMalformedCommandsCannotBecomeConfirmedScans() {
+    void malformedCommandsCannotBecomeConfirmedScans() {
         assertFalse(OrelessPlugin.isConfirmedScan(new String[]{}));
-        assertFalse(OrelessPlugin.isConfirmedScan(new String[]{"preview", "build", "confirm"}));
         assertFalse(OrelessPlugin.isConfirmedScan(new String[]{"status", "build", "confirm"}));
         assertFalse(OrelessPlugin.isConfirmedScan(new String[]{"scan", "build", "yes"}));
         assertFalse(OrelessPlugin.isConfirmedScan(new String[]{"scan", "build", "confirm", "extra"}));

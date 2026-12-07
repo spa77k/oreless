@@ -9,11 +9,11 @@ softdepend:
   - Multiverse-Core
 commands:
   oreless:
-    description: Preview, manage and run an explicit existing-chunk ore scan.
-    usage: /oreless preview|status [world] | scan|rescan <world> confirm | cancel
+    description: Scan existing chunks of a configured world and replace ores.
+    usage: /oreless scan|rescan <world> [confirm] | status | cancel
     permission: oreless.scan
     permission-message: このコマンドを実行する権限がありません。
 permissions:
   oreless.scan:
-    description: Preview and manage destructive ore scans in configured worlds.
+    description: Run and manage ore scans in configured worlds.
     default: op
