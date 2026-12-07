@@ -21,7 +21,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +42,7 @@ import java.util.regex.Pattern;
  */
 public final class OrelessPlugin extends JavaPlugin implements Listener, CommandExecutor {
     private static final Pattern REGION_FILE = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
+    private static final int REGION_HEADER_BYTES = 4096;
 
     private static final Set<Material> ORES = Set.of(
             Material.COAL_ORE, Material.DEEPSLATE_COAL_ORE,
@@ -126,7 +129,7 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
                 if (job == null) {
                     sender.sendMessage("実行中のスキャンはありません。");
                 } else {
-                    job.finish(job.world.getName() + ": スキャンを中止しました（" + job.scanned + "/" + job.total
+                    job.finish(job.world.getName() + ": スキャンを中止しました（" + job.checked + "/" + job.total
                             + "チャンク）。途中までの変更は残ります。完了扱いにはしません。");
                 }
             }
@@ -163,7 +166,7 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
             if (!isTarget(world)) {
                 sender.sendMessage(name + ": 読み込まれていないか、通常環境ではありません");
             } else if (job != null && job.world.equals(world)) {
-                sender.sendMessage(name + ": 実行中 " + job.scanned + "/" + job.total + "チャンク、置換 " + job.replaced + "ブロック");
+                sender.sendMessage(name + ": 実行中 " + job.checked + "/" + job.total + "チャンク、置換 " + job.replaced + "ブロック");
             } else {
                 sender.sendMessage(name + ": " + (completed.contains(world.getUID().toString()) ? "完了済み" : "未完了"));
             }
@@ -186,13 +189,13 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
         }
         List<int[]> chunks;
         try {
-            chunks = generatedChunks(world);
+            chunks = savedChunks(world);
         } catch (IOException e) {
-            sender.sendMessage(name + ": 生成済みチャンクを調べられませんでした。鉱石は変えていません。" + e.getMessage());
+            sender.sendMessage(name + ": 保存済みチャンクを調べられませんでした。鉱石は変えていません。" + e.getMessage());
             return;
         }
         if (!confirmed) {
-            sender.sendMessage(name + ": 生成済みチャンク " + chunks.size() + "件（" + regionFolder(world) + "）。設置された鉱石も含めて置き換え、元に戻せません。先にワールドをバックアップしてください。");
+            sender.sendMessage(name + ": 保存済みチャンク " + chunks.size() + "件（" + regionFolder(world) + "）。設置された鉱石も含めて置き換え、元に戻せません。先にワールドをバックアップしてください。");
             sender.sendMessage("実行するには /oreless " + (rescan ? "rescan " : "scan ") + name + " confirm");
             return;
         }
@@ -220,8 +223,11 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
         completed = next;
     }
 
-    /** リージョンファイルがある範囲のうち、生成済みのチャンクの座標。 */
-    private static List<int[]> generatedChunks(World world) throws IOException {
+    /**
+     * リージョンファイルに保存されているチャンクの座標。ファイルの見出しだけを読み、ワールドには触れない
+     * （1チャンクずつ isChunkGenerated を呼ぶと、大きなワールドでメインスレッドが止まる）。
+     */
+    private static List<int[]> savedChunks(World world) throws IOException {
         File folder = regionFolder(world);
         File[] files = folder.listFiles();
         if (files == null) {
@@ -233,17 +239,31 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
             if (region == null) {
                 continue;
             }
-            for (int dx = 0; dx < 32; dx++) {
-                for (int dz = 0; dz < 32; dz++) {
-                    int x = region[0] * 32 + dx;
-                    int z = region[1] * 32 + dz;
-                    if (world.isChunkGenerated(x, z)) {
-                        chunks.add(new int[]{x, z});
-                    }
-                }
+            byte[] header = new byte[REGION_HEADER_BYTES];
+            int read;
+            try (InputStream in = new FileInputStream(file)) {
+                read = in.readNBytes(header, 0, header.length);
+            }
+            if (read < header.length) {
+                continue;
+            }
+            for (int index : savedSlots(header)) {
+                chunks.add(new int[]{region[0] * 32 + (index & 31), region[1] * 32 + (index >> 5)});
             }
         }
         return chunks;
+    }
+
+    /** 見出しの位置表（4バイト×1024）のうち、保存場所が入っている枠の番号（x + z × 32）。 */
+    static List<Integer> savedSlots(byte[] header) {
+        List<Integer> slots = new ArrayList<>();
+        for (int index = 0; index < 1024; index++) {
+            int at = index * 4;
+            if ((header[at] | header[at + 1] | header[at + 2] | header[at + 3]) != 0) {
+                slots.add(index);
+            }
+        }
+        return slots;
     }
 
     /** ワールドの region フォルダ。Paper 26 以降は dimensions/<名前空間>/<キー>/region に置かれることがある。 */
@@ -284,6 +304,7 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
         private final ArrayDeque<int[]> pending;
         private final int total;
         private final BukkitTask task;
+        private int checked;
         private int scanned;
         private long replaced;
 
@@ -302,14 +323,15 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
                 }
                 if (!pending.isEmpty()) {
                     process(pending.removeFirst());
-                    if (scanned % 100 == 0) {
-                        sender.sendMessage("[Oreless] " + world.getName() + ": スキャン中 " + scanned + "/" + total + "チャンク");
+                    checked++;
+                    if (checked % 100 == 0) {
+                        sender.sendMessage("[Oreless] " + world.getName() + ": スキャン中 " + checked + "/" + total + "チャンク");
                     }
                     return;
                 }
                 world.save();
                 setCompleted(world, true);
-                finish(world.getName() + ": スキャンが完了しました。" + scanned + "チャンク、置換 " + replaced + "ブロック。");
+                finish(world.getName() + ": スキャンが完了しました。" + scanned + "チャンク（生成途中で飛ばした " + (checked - scanned) + "チャンクを除く）、置換 " + replaced + "ブロック。");
             } catch (IOException | RuntimeException e) {
                 getLogger().log(java.util.logging.Level.SEVERE, world.getName() + ": スキャンに失敗しました。", e);
                 finish(world.getName() + ": スキャンに失敗しました。途中までの変更は残ります。完了扱いではありません。ログを確認してください。");
@@ -317,6 +339,10 @@ public final class OrelessPlugin extends JavaPlugin implements Listener, Command
         }
 
         private void process(int[] at) {
+            // 生成途中で保存されたチャンク（ワールドの端など）は読み込めないので飛ばす。確かめるのは1tickに1チャンクだけ。
+            if (!world.isChunkGenerated(at[0], at[1])) {
+                return;
+            }
             boolean wasLoaded = world.isChunkLoaded(at[0], at[1]);
             if (!wasLoaded && !world.loadChunk(at[0], at[1], false)) {
                 throw new IllegalStateException("チャンクを生成せずに読み込めませんでした: " + at[0] + "," + at[1]);

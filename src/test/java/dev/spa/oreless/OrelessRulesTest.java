@@ -36,4 +36,14 @@ class OrelessRulesTest {
         assertNull(OrelessPlugin.regionOf("c.1.2.mcc"));
         assertNull(OrelessPlugin.regionOf("r.99999999999.0.mca"));
     }
+
+    @Test
+    void readsSavedSlotsFromRegionHeader() {
+        byte[] header = new byte[4096];
+        header[3] = 1;                    // (0, 0)
+        header[(5 + 2 * 32) * 4] = 2;     // (5, 2)
+        header[1023 * 4 + 1] = 3;         // (31, 31)
+        assertEquals(List.of(0, 5 + 2 * 32, 1023), OrelessPlugin.savedSlots(header));
+        assertEquals(List.of(), OrelessPlugin.savedSlots(new byte[4096]));
+    }
 }
